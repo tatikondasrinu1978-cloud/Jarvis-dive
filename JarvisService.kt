@@ -20,6 +20,7 @@ import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -154,7 +155,7 @@ class JarvisService : AccessibilityService() {
 
     fun showBubble() = main.post {
         if (bubble != null) return@post
-        val size = dp(58)
+        val size = dp(64)
         val b = TextView(this).apply {
             text = "🎤"
             textSize = 24f
@@ -192,18 +193,23 @@ class JarvisService : AccessibilityService() {
         bubbleState = st
         val b = bubble ?: return
         val (color, icon) = when (st) {
-            BubbleState.IDLE -> "#FF2563EB" to "🎤"
-            BubbleState.LISTENING -> "#FFDC2626" to "👂"
-            BubbleState.RUNNING -> "#FFEA580C" to "⏹"
-            BubbleState.DONE -> "#FF16A34A" to "✓"
-            BubbleState.ERROR -> "#FF7F1D1D" to "⚠"
+            BubbleState.IDLE -> "#22D3EE" to ""
+            BubbleState.LISTENING -> "#F43F5E" to ""
+            BubbleState.RUNNING -> "#F97316" to "⏹"
+            BubbleState.DONE -> "#22C55E" to "✓"
+            BubbleState.ERROR -> "#EF4444" to "⚠"
         }
         b.text = icon
-        b.background = GradientDrawable().apply {
+        b.setTextColor(Color.WHITE)
+        val ring = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(Color.parseColor(color))
-            setStroke(dp(2), Color.WHITE)
+            setColor(Color.parseColor("#0B1220"))
+            setStroke(dp(4), Color.parseColor(color))
         }
+        // Idle and listening show the glowing core; other states show a symbol
+        b.background = if (icon.isEmpty()) {
+            LayerDrawable(arrayOf(getDrawable(R.drawable.ic_launcher)!!, ring.apply { setColor(Color.TRANSPARENT) }))
+        } else ring
     }
 
     private inner class BubbleTouch(val lp: WindowManager.LayoutParams) : View.OnTouchListener {

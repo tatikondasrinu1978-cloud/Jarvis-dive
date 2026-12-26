@@ -5,6 +5,9 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.graphics.Typeface
 import android.os.Bundle
 import android.provider.Settings
@@ -47,7 +50,7 @@ class MainActivity : Activity() {
         })
         col.addView(TextView(this).apply {
             text = "Say or type a task. Jarvis looks at your screen and taps, types and scrolls for you. " +
-                "Use the floating 🎤 button from any app."
+                "Use the floating button from any app."
             textSize = 15f
             setPadding(0, dp(6), 0, dp(14))
         })
@@ -100,11 +103,11 @@ class MainActivity : Activity() {
             }
         })
 
-        col.addView(section("Floating mic button"))
+        col.addView(section("Floating button"))
         col.addView(TextView(this).apply {
             textSize = 14f
-            text = "A round 🎤 button that stays on top of every app while Jarvis is on in Accessibility.\n" +
-                "• Tap it and speak — no popups. It turns red 👂 while listening, orange ⏹ while working, " +
+            text = "A glowing round button that stays on top of every app while Jarvis is on in Accessibility.\n" +
+                "• Tap it and speak — no popups. Its ring turns red while listening, orange ⏹ while working, " +
                 "green ✓ when done (⚠ if something went wrong; see the result at the top of this app).\n" +
                 "• Tap ⏹ while a task runs to stop it.\n" +
                 "• Drag to move it, long-press to open this app."
@@ -152,7 +155,57 @@ class MainActivity : Activity() {
                 "• Your API key is stored only on this phone."
         })
 
-        setContentView(ScrollView(this).apply { addView(col) })
+        style(col)
+        window.statusBarColor = c("#0B1220")
+        window.navigationBarColor = c("#0B1220")
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(c("#0B1220"))
+            isFillViewport = true
+            addView(col)
+        })
+    }
+
+    private fun c(hex: String) = Color.parseColor(hex)
+
+    private fun box(vararg colors: String) = GradientDrawable(
+        GradientDrawable.Orientation.LEFT_RIGHT,
+        intArrayOf(c(colors.first()), c(colors.last()))
+    ).apply { cornerRadius = dp(16).toFloat() }
+
+    /** Gives every view on the screen the dark, colourful look. */
+    private fun style(v: View) {
+        when (v) {
+            is LinearLayout -> for (i in 0 until v.childCount) style(v.getChildAt(i))
+            is Switch -> {
+                v.setTextColor(c("#E2E8F0"))
+                v.thumbTintList = ColorStateList.valueOf(c("#22D3EE"))
+                v.trackTintList = ColorStateList.valueOf(c("#64748B"))
+            }
+            is EditText -> {
+                v.setTextColor(Color.WHITE)
+                v.setHintTextColor(c("#7C8AA5"))
+                v.background = box("#172033").apply { setStroke(dp(1), c("#2E5C7A")) }
+                v.setPadding(dp(14), dp(12), dp(14), dp(12))
+            }
+            is Button -> {
+                val t = v.text.toString()
+                v.background = when {
+                    t.startsWith("Stop") -> box("#DC2626", "#F97316")
+                    t.contains("Speak") -> box("#7C3AED", "#DB2777")
+                    else -> box("#0891B2", "#2563EB")
+                }
+                v.setTextColor(Color.WHITE)
+                v.isAllCaps = false
+                v.stateListAnimator = null
+                (v.layoutParams as? LinearLayout.LayoutParams)?.setMargins(dp(4), dp(8), dp(4), 0)
+            }
+            is TextView -> v.setTextColor(
+                when {
+                    v.textSize >= 17 * resources.displayMetrics.scaledDensity -> c("#22D3EE")
+                    else -> c("#CBD5E1")
+                }
+            )
+        }
     }
 
     override fun onResume() {
