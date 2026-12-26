@@ -1,0 +1,72 @@
+name: Build Jarvis APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put files into folders
+        run: |
+          M=app/src/main
+          J=$M/java/com/jarvis/app
+          mkdir -p $J $M/res/values $M/res/drawable $M/res/xml
+          cp *.kt $J/
+          cp AndroidManifest.xml $M/
+          cp strings.xml $M/res/values/
+          cp ic_launcher.xml $M/res/drawable/
+          cp accessibility_config.xml $M/res/xml/
+          cat > build.gradle.kts <<'END'
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          END
+          cat > app/build.gradle.kts <<'END'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.jarvis.app"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.jarvis.app"
+                  minSdk = 30
+                  targetSdk = 34
+                  versionCode = 6
+                  versionName = "1.5"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          END
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - run: gradle assembleDebug --no-daemon --stacktrace
+
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Jarvis.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Jarvis build ${{ github.run_number }}
+          files: Jarvis.apk
